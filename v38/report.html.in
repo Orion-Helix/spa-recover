@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · 遗忘与迁移对照</title><style>
+__STYLE__
+body{background:#f3f6f5}#cases{margin-top:12px}#headline{font-weight:600;color:#016957}
+h1{letter-spacing:-.5px}h3{font-size:16px}th{font-size:14px}td{font-variant-numeric:tabular-nums}
+#panels{grid-template-columns:repeat(3,minmax(0,1fr))}#panels.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panels.four figure{max-width:200px}summary{margin:12px 0}button.active{background:#076d64;color:white}
+#metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+#metrics b{color:#0d5e59;font-size:25px}#metrics h3{margin:0}
+#compare td:not(:first-child){text-align:center}#compare th:not(:first-child){text-align:center}
+#compare .best{color:#006857;background:#e1f3ec;font-weight:bold}
+#steps{flex-wrap:wrap}#info{line-height:1.9}#nums{display:flex;gap:10px;flex-wrap:wrap}
+#nums span{border-radius:5px;background:#e9eef2;padding:6px 10px}
+@media(max-width:760px){#metrics{grid-template-columns:1fr}#metrics b{font-size:19px}#panels.four{grid-template-columns:1fr 1fr}h3{font-size:14px}}
+</style><main>
+<header>SPA RECOVER　/　V3.8　/　ANDROID 13</header>
+<h1>学会新应用后，旧任务还会做吗？</h1>
+<p>从文件管理器迁移到通讯录。先对比六张截图适配时如何预防遗忘，再让两种策略从相同的遗忘检查点恢复。下方可逐步检查实际点击。</p>
+<h2>模拟器实测</h2>
+<div id="metrics"></div>
+<small>主实验为每应用 4 题 × 3 个种子 × 2 种策略，共 48 回合。专项复测为种子 38 的 11 个历史失败起点 × 3 份权重，和主实验共用 2 回合，共计 79 个独立执行回合。设备使用回放与联合训练同时开启的权重。</small>
+<h2>消融对照 · 截图环境</h2>
+<section>
+<nav><button id="prevention">预防遗忘</button><button id="offline">恢复旧能力</button></nav>
+<div id="summary"></div>
+<div class="scroll"><table id="compare"></table></div>
+<small id="legend"></small>
+<small>每格为通过数，分母 216。旧题丢失表示原本能完成、训练后失败的题数。新通过的旧题单独计算，不抵消丢失。离线结果未计入模拟器回合。</small>
+</section>
+<h2>真实轨迹 · 逐步核验</h2>
+<nav><select id="group" aria-label="实验"><option value="regression">遗忘专项 · 文件管理器</option><option value="files">常规 · 文件管理器</option><option value="contacts">常规 · 通讯录</option></select><select id="task" aria-label="任务"></select><select id="seed" aria-label="种子"><option>37</option><option>38</option><option>39</option></select></nav>
+<div id="info"></div>
+<footer><button id="prev">← 上一步</button><div id="steps"></div><button id="next">下一步 →</button></footer>
+<div id="panels"></div>
+<small>绿色标出执行的点击，橙色虚线标出漏点。行号自上而下。按左右键逐步查看，较早结束的分支停留在终态。展开每步可查看动作概率与执行后截图。</small>
+<details><summary>任务与适用范围</summary>只能同时选中 1 至 3 项。取消唯一项会退出多选，超过上限由环境判负。初始页面和候选行边界由适配器提供。模型看到当前截图和目标截图，选择点击某一行或提交。结果由逐项像素检查与 Android 计数交叉核验。两款固定五行应用，自建任务，不代表开放应用基准。</details>
+</main>
+<script id="data" type="application/json">__PAYLOAD__</script><script>
+const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent)
+const names={sft:'LoRA SFT',ppo:'视觉 PPO',before:'恢复前'},why={pass:'通过',capacity:'超过上限',budget:'预算耗尽',wrong:'提前提交',exit:'退出多选'}
+const titles={files:'文件管理器',contacts:'通讯录',regression:'历史失败专项'}
+const taskNames={singleton:'换掉唯一项',full:'满额换选',swap:'全部替换并漏点',retry:'两项互换并漏点'}
+const labels={new:'只训通讯录',replay:'加经验回放',joint:'加联合训练',both:'回放与联合训练'}
+const list=s=>[1,2,3,4,5].filter(i=>s&(1<<(i-1))).join('、')||'无'
+const score=x=>x.hits+'/'+x.n
+$('metrics').innerHTML=Object.entries(titles).map(([k,title])=>{
+ const v=D.live[k]
+ return '<article><h3>'+title+'</h3><b>'+score(v.sft)+'　·　'+score(v.ppo)+'</b><small>LoRA SFT　·　视觉 PPO</small>'+(v.before?'恢复前通过 '+score(v.before):'漏点题通过 '+v.sft.stress+'/6　·　'+v.ppo.stress+'/6')+'</article>'
+}).join('')
+function phase(k){
+ const first=k==='prevention',d=D[k]
+ for(const key of ['prevention','offline'])$(key).className=key===k?'active':''
+ $('summary').textContent=first?'从各自的旧任务权重出发，用完全相同的六图监督样本适配。左右列按起始权重区分。':'两组均从 V3.7 的同一份六图适配 SFT 权重起步，新增通讯录训练目标，各更新 24 步。'
+ let rows='<tr><th rowspan="2">方案</th><th colspan="3">'+(first?'SFT 起点':'继续监督训练')+'</th><th colspan="3">'+(first?'PPO 起点':'视觉 PPO 训练')+'</th></tr><tr>'+('<th>旧应用</th><th>新应用</th><th>旧题丢失</th>').repeat(2)+'</tr>'
+ for(const [arm,name] of Object.entries(labels)){
+   rows+='<tr><td>'+name+'</td>'
+   for(const m of ['sft','ppo'])for(const key of ['files','contacts','lost']){
+     const value=d[m+'_'+arm][key],all=Object.keys(labels).map(a=>d[m+'_'+a][key])
+     const best=key==='lost'?Math.min(...all):Math.max(...all)
+     rows+='<td class="'+(best===value?'best':'')+'">'+value+'</td>'
+   }
+   rows+='</tr>'
+ }
+ $('compare').innerHTML=rows
+ $('legend').textContent=first?'起点在旧应用分别通过 216 和 213 题。此处所有适配均使用监督更新。':'共同起点在文件管理器通过 205 题，在通讯录通过 199 题。原文件策略通过 216 题。'
+}
+$('offline').onclick=()=>phase('offline');$('prevention').onclick=()=>phase('prevention');phase('prevention')
+let selected=[],current=[],task,step=0,last=0
+function group(){
+ let reg=$('group').value==='regression'
+ selected=reg?D.regressions:D.cases
+ $('seed').disabled=reg;if(reg)$('seed').value='38'
+ $('task').innerHTML=selected.map((c,i)=>'<option value="'+i+'">'+(reg?'第 '+(i+1)+' 题 · 起点 '+list(c.start):taskNames[c.id])+'</option>').join('')
+ $('task').value='0';loadCase()
+}
+function loadCase(){
+ let reg=$('group').value==='regression'
+ task=selected[+$('task').value]
+ current=(reg?['before','sft','ppo']:['sft','ppo']).map(m=>D.logs.find(x=>x.app===(reg?'files':$('group').value)&&x.seed===+$('seed').value&&x.id===task.id&&x.method===m))
+ step=0;last=Math.max(...current.map(x=>x.events.length))
+ $('info').textContent='初始选中第 '+list(task.start)+' 行　→　目标第 '+list(task.goal)+' 行　·　上限 '+task.budget+' 步　·　'+(task.drop<0?'无漏点':'第 '+(task.drop+1)+' 步若点击则丢弃')
+ $('panels').className=reg?'four':''
+ render()
+}
+function picture(p,mark=''){return '<figure><img alt="Android 实测截图" src="data:image/png;base64,'+D.photos[D.paths[p]]+'">'+mark+'</figure>'}
+function panel(r){
+ let e=r.events[step],n=r.events.length
+ let out='<article><h3>'+names[r.method]+'<em class="'+(r.success?'':'fail')+'">'+why[r.reason]+' · '+n+'/'+task.budget+'</em></h3>'
+ if(!e)return out+picture(r.end)+'终态选中 '+list(r.states[n])+'<small>应用计数 '+r.count+'</small></article>'
+ let a=e.action,b=D.layouts[r.app][a],mark=b?'<i class="'+(e.dropped?'lost':'')+'" style="top:'+b[1]/24+'%;height:'+(b[3]-b[1])/24+'%"></i>':''
+ out+=picture(e.image,mark)+'<strong>'+(a===5?'提交':'点击第 '+(a+1)+' 行')+(e.dropped?' · 漏点':'')+'</strong><br>选中 '+list(r.states[step])+' → '+list(r.states[step+1])
+ out+='<details><summary>动作与结果</summary>'+e.p.map((v,i)=>(i===5?'提交':'第 '+(i+1)+' 行')+'　'+(v*100).toFixed(2)+'%').join('<br>')
+ if(a<5)out+=picture(e.image.replace(/\d+\.png$/,'post'+step+'.png'))
+ return out+'</details></article>'
+}
+function render(){
+ $('prev').disabled=step===0;$('next').disabled=step===last
+ $('steps').innerHTML=Array.from({length:last+1},(_,i)=>'<button aria-current="'+(i===step)+'" data-step="'+i+'" class="'+(current.some(r=>r.events[i]?.dropped)?'drop':'')+'">'+(i===last?'终态':i+1)+'</button>').join('')
+ $('panels').innerHTML='<article><h3>目标截图<em>参考</em></h3>'+picture(current[0].target)+'选中第 '+list(task.goal)+' 行</article>'+current.map(panel).join('')
+}
+$('steps').onclick=e=>{if(e.target.dataset.step!==undefined){step=+e.target.dataset.step;render()}}
+$('prev').onclick=()=>{if(step>0){step--;render()}};$('next').onclick=()=>{if(step<last){step++;render()}}
+document.onkeydown=e=>{if(e.target.tagName!=='SELECT'){if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()}}
+$('group').onchange=group;$('task').onchange=loadCase;$('seed').onchange=loadCase
+$('group').value='regression';group()
+</script></html>

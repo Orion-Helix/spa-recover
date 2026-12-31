@@ -1,0 +1,23 @@
+{
+ "revision":"55ddaf5edc6f6c25673aed343907d5b9dca66f84",
+ "device":"AndroidWorldAvd", "seeds":[34,35,36], "live_seed":34, "warm":96, "updates":48,
+ "official":[
+  ["watch","ClockStopWatchRunning",{},420,4],
+  ["timerA","ClockTimerEntry",{"hours":0,"minutes":4,"seconds":37},420,9],
+  ["timerB","ClockTimerEntry",{"hours":2,"minutes":9,"seconds":58},420,9],
+  ["timerC","ClockTimerEntry",{"hours":17,"minutes":46,"seconds":20},420,9],
+  ["contactA","ContactsAddContact",{"name":"Rhea","number":"2025550164"},420,8],
+  ["contactB","ContactsAddContact",{"name":"Arno","number":"2025550188"},420,8]
+ ],
+ "cross":[
+  ["chainA","ContactToTimer",{"name":"Luca","number":"2025550147"},420,16],
+  ["chainB","ContactToTimer",{"name":"Sora","number":"2025550129"},420,16],
+  ["chainC","ContactToTimer",{"name":"Milo","number":"2025550153"},380,16]
+ ],
+ "stress":[
+  ["smallTimer","ClockTimerEntry",{"hours":3,"minutes":18,"seconds":26},360,9],
+  ["smallWatch","ClockStopWatchRunning",{},360,4],
+  ["smallContact","ContactsAddContact",{"name":"Aster","number":"2025550177"},360,8]
+ ],
+ "limitations":"The common driver decomposes tasks into semantic taps, opening apps and typing. Only the tap policy changes. OCR receives the contact detail screenshot only. No repeated attempts. Modified densities and chains scored separately."
+}

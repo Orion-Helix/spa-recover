@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · 多种子纠错实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#162e42;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}main{width:min(1100px,94%);margin:32px auto 75px}
+header,small{color:#506777}header{font-size:12px;letter-spacing:2px;font-weight:700}h1{font-size:clamp(25px,4vw,39px);letter-spacing:-1px;margin:6px 0}h2{font-size:21px;margin:18px 0 10px}p{margin:6px 0 12px}
+button,select{font:inherit;color:inherit;border:1px solid #c3d2d8;border-radius:8px;padding:6px 11px;background:white;cursor:pointer}button:hover,button:focus{background:#e1eeee}button:disabled{opacity:.55;cursor:default}
+section,article{border-radius:15px;background:white;border:1px solid #d6e2e8;padding:16px;min-width:0}.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #e4ebed;padding:8px 10px;text-align:left}th{background:#18364b;color:white;font-weight:500}
+nav,#rail,footer{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:11px 0}#task{flex:1;max-width:100%}#rail button{font-size:13px;font-weight:600;padding:5px 9px}#rail .alert{border-color:#dc783a;color:#a13d14}#rail [aria-current=true]{background:#16384c;color:white;border-color:#16384c}#info{font-size:14px;color:#406072}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}h3{display:flex;justify-content:space-between;margin:0 0 8px;gap:4px;align-items:center;font-size:17px}.good,.bad{font-size:13px;padding:3px 9px;border-radius:6px;color:#086959;background:#dff4ed}.bad{color:#933e1d;background:#ffe8d9}
+figure{margin:8px auto;width:min(232px,100%);position:relative}img{width:100%;border-radius:10px;display:block}i{position:absolute;border-radius:50%;width:9%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #58d8fe;box-shadow:0 0 0 1px #142432}i.actual{border-color:#ff9142;width:7%;background:#f6903c70}
+strong{color:#07645e}small{display:block;overflow-wrap:anywhere}summary{color:#175a70;cursor:pointer}details{margin:8px 0}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}footer{justify-content:space-between}.aside{border-left:4px solid #007e70;background:#e5f1ef;padding:12px 16px;margin:15px 0}#contact img{display:inline-block;width:23%;margin-right:1%}
+@media(max-width:650px){body{font-size:13px}main{margin:16px auto}#pair{gap:6px}article,section{padding:8px}h3{font-size:14px;display:block}h3 span{display:block;margin:4px 0}button,select{padding:6px 8px}}
+</style><main>
+<header>SPA RECOVER　 /　 V3.6　 /　 ANDROID 13</header>
+<h1>连续修改目标后，能在限步内纠错吗？</h1>
+<p>6 条任务链 × 3 个训练种子 × 2 种干扰条件 × 2 种策略。每条任务在独立模拟器上实际执行，按阶段核对 AndroidWorld 判分和屏幕读数。</p>
+<section><div class="scroll"><table><thead><tr><th>方法</th><th>正常完成</th><th>受扰通过</th><th>新布局受扰</th><th>输入修复</th><th>弹窗恢复</th><th>配对成功平均步数</th></tr></thead><tbody id="overview"></tbody></table></div>
+<small>输入修复与弹窗恢复的分母为已确认生效的事件。受扰通过要求预定干扰全部生效、逐次修复且整条任务链完成。平均步数仅比较双方都通过的受扰回合。</small>
+<details><summary>分任务与种子查看受扰成绩</summary><div class="scroll"><table id="split"></table></div></details></section>
+<h2>同步回放</h2>
+<nav><select id="task" aria-label="任务"></select><select id="seed" aria-label="训练种子"><option value="35">种子 35</option><option value="36">种子 36</option><option value="37">种子 37</option></select><select id="cond" aria-label="条件"><option value="stress">受扰</option><option value="clean">正常</option></select></nav>
+<div id="info"></div><div id="contact"></div>
+<footer><button id="prev">← 上一步</button><strong id="counter"></strong><button id="next">下一步 →</button></footer>
+<div id="rail"></div>
+<small>橙框表示干扰或落点偏差。截图上的蓝圈是请求位置，橙圈是实际点击。按左右方向键逐帧查看，回合结束后保留终态。</small>
+<div id="pair"></div>
+<div class="aside">两组共用菜单像素检测和返回键规则，每次关闭计一步。时钟目标切换后保留已输入的数字。跨应用链先建档读号，预算仅约束时钟操作。新布局来自屏幕高度改变，时钟字体与应用版本保持一致。</div>
+<small>任务组合、限步和干扰由本项目定义。单台模拟器上的配对实验，训练种子和不同应用的覆盖范围有限。模型只接收当前目标及截图，评测器单独保留控件证据。</small>
+</main><script id="data" type="application/json">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id),D=JSON.parse($('data').textContent),methods=['sft','ppo'],labels={sft:'LoRA SFT',ppo:'视觉 PPO'},names={reference:'原布局 · 二次修改',compact:'紧凑布局 · 三段改时',short:'短屏 · 双重错写',tall:'长屏 · 连续改时',dense:'窄行距 · 零余量',contact:'通讯录 → 时钟 · 三段改时'}
+const reason={pass:'通过',outside:'超出区域',budget:'预算耗尽',contact:'建档或读号失败',read:'无法读数',grade:'阶段未过',incomplete:'干扰未完整验证'},skills={erase:'退格',timer:'进入计时器',finish:'提交本阶段',back:'关闭菜单',unreadable:'读数失败'},faults={drop:'漏点',replace:'错键',overwrite:'双重错写',double:'连击',menu:'随机弹窗'}
+const pair=x=>x.join('/'),fmt=s=>s===null?'其他页面':s==='MENU'?'菜单遮挡':s==='UNKNOWN'?'读数失败':s||'空白',time=s=>s.padStart(6,'0').match(/../g).join(':'),src=p=>'data:image/png;base64,'+D.photos[D.paths[p]]
+const tr=xs=>'<tr>'+xs.map(v=>'<td>'+v+'</td>').join('')+'</tr>',S=D.stats.stress
+$('overview').innerHTML=methods.map(m=>{let a=S[m],v=a.total;return tr([labels[m],pair(D.stats.clean[m].total.pass_rate),pair(v.pass_rate),pair(a.unseen.pass_rate),pair(v.edits.recovered),pair(v.popups.recovered),S.matched_cost[m]??'—'])}).join('')
+$('split').innerHTML=tr(['方法',...Object.values(names),'种子 35','种子 36','种子 37'])+methods.map(m=>tr([labels[m],...Object.keys(names).map(k=>pair(S[m].tasks[k])),...Object.values(S[m].seeds).map(pair)])).join('')
+$('task').innerHTML=Object.keys(names).map(k=>'<option value="'+k+'">'+names[k]+'</option>').join('')
+let rows=[],c,at=0,last=0
+function loadCase(){
+ c=D.cases.find(x=>x.id===$('task').value&&x.seed===+$('seed').value)
+ rows=methods.map(m=>D.logs.find(r=>r.id===c.id&&r.method===m&&r.seed===c.seed&&r.condition===$('cond').value))
+ last=Math.max(...rows.map(r=>r.events.length));at=0
+ $('info').textContent='1080 × '+c.height+'　目标 '+c.goals.map(time).join(' → ')+'　时钟预算 '+c.budget+' 步'
+ $('contact').innerHTML=rows.filter(r=>r.prefix.length).map(r=>'<details><summary>'+labels[r.method]+' · 通讯录步骤与读号</summary>'+r.prefix.filter(e=>e.image).map(e=>'<img alt="'+e.op+'" src="'+src(e.image)+'">').join('')+'<p>读号 '+(r.prefix.find(e=>e.digits)?.digits||'未读出')+'</p></details>').join('')
+ $('rail').innerHTML=Array.from({length:last+1},(_,i)=>{let flag=rows.some(r=>r.events[i]?.fault||r.events[i]?.menu||r.audit.misses.includes(i));return '<button class="'+(flag?'alert':'')+'" data-step="'+i+'">'+(i===last?'终态':i+1)+'</button>'}).join('')
+ render()
+}
+function panel(r){
+ const e=r.events[at],a=r.audit,x=r.events[0],end=x?.image.replace(/00.png$/,'end.png'),p=e?.image||end
+ const mark=(pt,k)=>'<i class="'+k+'" style="left:'+pt[0]/10.8+'%;top:'+100*pt[1]/c.height+'%"></i>'
+ let out='<article><h3>'+labels[r.method]+'<span class="'+(a.passed?'good':'bad')+'">'+reason[a.reason]+' · '+a.cost+'/'+a.budget+' 步</span></h3>'
+ if(!p)return out+'未进入时钟</article>'
+ out+='<figure><img alt="设备原始截图" src="'+src(p)+'">'+(e?.point?mark(e.point,'')+e.executed.map(pt=>mark(pt,'actual')).join(''):'')+'</figure>'
+ if(!e)return out+'终态读数 '+fmt(r.end)+' · 通过 '+a.stages+'/'+c.goals.length+' 阶段</article>'
+ out+='<strong>阶段 '+(e.stage+1)+'　目标 '+time(e.goal)+'</strong><br>读数 '+fmt(e.visible)+'　→　'+(skills[e.skill]||'按 '+e.skill)
+ let ev=a.proof.find(v=>v.step===at)
+ if(ev)out+='<div class="bad">'+faults[ev.kind]+' · '+(!ev.confirmed?'未确认生效':ev.moves===null?'未恢复':ev.moves+' 步恢复')+'</div>'
+ if(a.misses.includes(at))out+='<div class="bad">预测坐标偏离目标控件</div>'
+ if(e.point)out+='<small>请求 ('+e.point+')　执行 '+(e.executed.map(t=>'('+t+')').join(' ')||'无')+'</small>'
+ if(e.menu)out+='<details><summary>查看弹窗前的画面</summary><figure><img alt="弹窗之前" src="'+src(e.image.replace(/\d+.png$/,'before'+at+'.png'))+'"></figure></details>'
+ if(e.skill==='finish')out+='<small>AndroidWorld 判分 '+r.grades[e.stage].score+'</small>'
+ return out+'<details><summary>动作记录</summary><pre>'+JSON.stringify(e,null,2)+'</pre></details></article>'
+}
+function render(){
+ $('counter').textContent=at===last?'终态':'第 '+(at+1)+' / '+last+' 步'
+ $('prev').disabled=at===0;$('next').disabled=at===last
+ Array.from($('rail').children).forEach((b,i)=>b.setAttribute('aria-current',i===at))
+ $('pair').innerHTML=rows.map(panel).join('')
+}
+$('rail').onclick=e=>{if(e.target.dataset.step!==undefined){at=+e.target.dataset.step;render()}}
+$('prev').onclick=()=>{if(at>0){at--;render()}};$('next').onclick=()=>{if(at<last){at++;render()}}
+document.onkeydown=e=>{if(e.target.tagName!=='SELECT'){if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()}}
+for(let id of ['task','seed','cond'])$(id).onchange=loadCase
+let first=D.logs.find(r=>r.condition==='stress'&&r.audit.passed!==D.logs.find(z=>z.id===r.id&&z.seed===r.seed&&z.condition===r.condition&&z.method!==r.method).audit.passed)
+$('task').value=first?.id||'compact';$('seed').value=String(first?.seed||35);loadCase()
+</script></html>

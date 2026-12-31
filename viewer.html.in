@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · 购物智能体纠错实验</title>
+<style>
+*{box-sizing:border-box}body{color:#142d38;margin:0;background:#f3f6f6;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1100px;margin:auto;padding:30px 26px}header,.bar,.spread,.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{color:#136c64;font-size:13px;font-weight:600;letter-spacing:.06em;border-bottom:1px solid #cedada;padding-bottom:15px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.3;letter-spacing:-.025em;margin:24px 0 6px}
+p{margin:5px 0 14px}small,.muted{color:#526872}button,select{color:inherit;font:inherit;cursor:pointer;padding:7px 12px;border:1px solid #c6d5d7;border-radius:8px;background:white;max-width:100%}button:hover,select:hover{border-color:#167668}button:disabled{opacity:.4;cursor:auto}button.active,.next{background:#106d63;color:white;border-color:transparent}
+.bar{margin:24px 0 14px}.bar div{display:flex;gap:5px;flex-wrap:wrap}.panel{background:white;border:1px solid #dbe4e4;padding:22px;border-radius:15px;min-width:0}
+.grid{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);gap:16px}h2{font-size:18px;margin:0 0 10px}#goal{font-size:17px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+#options{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0 20px;max-height:230px;overflow:auto}.opt{border:1px solid #cad7d8;padding:7px 12px;border-radius:7px;overflow-wrap:anywhere}.sel{background:#e1f5ef;color:#116153;border:2px solid #167766;padding:6px 11px}
+#readout{padding:12px 16px;border-radius:8px;background:#f1f6f6;overflow-wrap:anywhere}.ok{color:#14715a}.err{color:#a2471b}
+#timeline button{display:grid;grid-template-columns:27px 1fr;gap:11px;text-align:left;width:100%;align-items:center;margin:6px 0;padding:10px 14px;border-color:transparent;overflow-wrap:anywhere}
+#timeline button.here{background:#eef7f5;border-color:#8bbdb1}#timeline button span:first-child{border-radius:50%;text-align:center;background:#e3eded;font-size:13px;padding:3px}
+#timeline small{display:block;font-size:13px}.controls{margin-top:18px}.bottom{display:flex;flex-direction:column}.bottom .controls{margin-top:auto;padding-top:16px}
+.table{overflow:auto;margin-top:16px}table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;border-bottom:1px solid #e3ebeb}th{font-size:13px;color:#546972}td:first-child,th:first-child{text-align:left}tr.chosen{background:#eaf6f1;color:#096457;font-weight:bold}details{margin-top:12px;color:#48606b}summary{cursor:pointer}footer{font-size:13px;margin-top:14px;color:#536972}
+@media(max-width:800px){main{padding:19px 14px}.grid{grid-template-columns:1fr}.panel{padding:16px}select{font-size:14px}.table{padding:12px}td,th{padding:9px}}
+</style>
+<main>
+<header><span>SPA / RECOVER　·　实验回放</span><span>WebShop 衍生数据　/　文本仿真</span></header>
+<h1>点错规格后，智能体能改回来吗？</h1>
+<p class="muted">切换策略，观察同一条购物指令下的请求、实际选择和提交结果。每回合最多 4 步。</p>
+<div class="bar"><div id="modes"></div><div><select id="model" aria-label="策略"></select><select id="seed" aria-label="随机种子"></select></div></div>
+<div class="grid">
+<section class="panel">
+<div class="spread"><select id="task" aria-label="测试样例"></select><small id="status"></small></div>
+<p id="goal" lang="en"></p>
+<small id="field"></small><div id="options"></div>
+<div id="readout" aria-live="polite"></div>
+</section>
+<section class="panel bottom">
+<div class="spread"><h2>动作记录</h2><small id="progress"></small></div>
+<div id="timeline"></div>
+<div class="controls"><button id="prev">上一步</button><button id="fail">查看失败样例</button><button class="next" id="next">下一步 →</button></div>
+</section></div>
+<section class="panel table"><div class="spread"><h2>留出测试集 · 43 件商品，60 个规格子任务</h2><small id="note"></small></div>
+<table><thead><tr><th>训练方式</th><th>正常提交</th><th>配对通过</th><th>首步分辨</th><th>注入组成功</th><th>触发后恢复</th></tr></thead><tbody id="scores"></tbody></table>
+<details open><summary>怎么看这些数字</summary>
+<p>配对通过要求从已选对和已选错两个起点都成功。首步分辨要求选对时立即提交，选错时直接改对。注入组第一次选对会被替换成邻项，触发后恢复要求在后续三步内改对并提交。未触发的回合仍计入注入组成功率。</p>
+<p id="blind"></p></details></section>
+<footer>回放来自已保存的策略评测日志。以原示范点击作为参考答案，部分指令没有唯一解。选项高亮仅用于展示，模型读取的是文本匹配特征和选中状态。全程离线，无真实交易。</footer>
+</main>
+<script>
+const D=__DATA__, $=id=>document.getElementById(id);
+const names={bc:'常规行为克隆',bc_recovery:'行为克隆 + 纠错示范',terminal:'终局奖励 PPO',progress:'逐步奖励 PPO'};
+const modes={normal:'正常',correct:'已选对',wrong:'已选错',inject:'受控误触'};
+const tasks=Object.values(D.tasks);
+let mode='inject', pos=1;
+function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
+function select(id,values,first){for(const [v,k] of values)$(id).add(new Option(k,v));$(id).value=first;$(id).onchange=()=>{pos=0;paint()}}
+select('seed',Object.keys(D.metrics).map(s=>[s,'种子 '+s]),'7');
+select('model',Object.entries(names),'terminal');
+select('task',tasks.map(t=>[t.uid,'#'+t.uid+' · '+t.field]),'432-0');
+for(const [k,v] of Object.entries(modes)){let b=node('button',v);b.id='m'+k;b.onclick=()=>{mode=k;pos=0;paint()};$('modes').append(b)}
+function paint(){
+const s=$('seed').value,m=$('model').value,t=D.tasks[$('task').value],rows=D.traces[s][m],p=rows.find(x=>x.uid===t.uid),r=p[mode],steps=r.steps;
+for(let k in modes)$('m'+k).className=k===mode?'active':'';
+pos=Math.min(pos,steps.length);
+const selected=pos?steps[pos-1][3]:steps[0][0],end=pos===steps.length;
+$('goal').textContent=t.goal;$('field').textContent=t.field+'  /  当前选项';
+$('options').replaceChildren(...t.options.map((v,i)=>node('span',v,selected===i?'opt sel':'opt')));
+$('status').textContent=end?(r.ok?'提交正确':steps.at(-1)[1]===32?'提交错误':'超出预算'):'回放中';
+$('status').className=end?r.ok?'ok':'err':'muted';
+$('readout').textContent='当前选择 · '+(t.options[selected]??'尚未选择')+(end?'　参考答案 · '+t.options[t.label]:'');
+$('progress').textContent=pos+' / '+steps.length+' 步';
+$('timeline').replaceChildren();
+steps.forEach(([before,a,b,after],i)=>{
+ const item=node('button','',pos===i+1?'here':'');
+ const text=node('span',a===32?'提交当前选择':'请求选择 '+t.options[a]);
+ text.append(node('small',a!==b?'发生误触，实际选中 '+t.options[b]:a===32?(r.ok?'符合参考答案':'与参考答案不符'):'实际选中 '+t.options[after],a!==b?'err':''));
+ item.append(node('span',i+1),text);item.onclick=()=>{pos=i+1;paint()};$('timeline').append(item)
+});
+$('prev').disabled=!pos;$('prev').onclick=()=>{pos--;paint()};
+$('next').textContent=end?'从头回放':'下一步 →';$('next').onclick=()=>{pos=end?0:pos+1;paint()};
+let j=rows.indexOf(p),failure=rows.slice(j+1).concat(rows.slice(0,j+1)).find(q=>!q[mode].ok);
+$('fail').disabled=!failure;$('fail').onclick=()=>{$('task').value=failure.uid;pos=4;paint()};
+$('scores').replaceChildren();$('note').textContent='训练种子 '+s+' · 成功数 / 样本数';
+for(let [k,v] of Object.entries(names)){
+ let a=D.metrics[s][k].test,tr=node('tr','',m===k?'chosen':'');
+ for(let x of [v,...[a.normal,a.paired,D.controls[s][k].first_step_pair,a.inject].map(x=>x+' / '+a.N),a.triggered?a.recovered+' / '+a.triggered:'—'])tr.append(node('td',x));
+ $('scores').append(tr)
+}
+$('blind').textContent='反例 · 沿用常规行为克隆的首次选择，无条件再点一次再提交，注入组也能通过 '+D.controls[s].blind_retry.wins+' / 60。它在正确起点仍会重试，首步分辨为 0 / 60。单看恢复率会高估纠错能力。';
+}
+paint();
+</script></html>

@@ -1,0 +1,17 @@
+{
+ "train_goals":["1234","2615","4052","3847","5013","1526"],
+ "seeds":[35,36,37],"device_seed":35,"warm":100,"updates":48,
+ "dpi":420,"timer_budget":13,
+ "cases":[
+  {"id":"replace","digits":"2351","faults":[[2,"replace"]]},
+  {"id":"drop","digits":"509","faults":[[2,"drop"]]},
+  {"id":"double","digits":"3142","faults":[[1,"double"]]},
+  {"id":"switch","digits":"1826","faults":[[2,"switch"]]},
+  {"id":"cascade","digits":"10537","faults":[[2,"replace"],[4,"drop"]]},
+  {"id":"overwrite","digits":"4529","faults":[[2,"overwrite"]]},
+  {"id":"chain1","digits":"138","name":"Elio","number":"2025550138","faults":[[1,"replace"],[2,"double"]]},
+  {"id":"chain2","digits":"154","name":"Noel","number":"2025550154","faults":[[2,"switch"],[3,"replace"]]}
+ ],
+ "primary":"Matched clean and disturbed live completion. A recovery requires every planned event to occur, a later return to the intended timer prefix or a longer correct prefix, and an independently verified terminal result.",
+ "execution":"Paired with/without interventions. Alternate method order. Cross-app episodes include creating and reading the synthetic contact. No action repair by executor. Score on first completed attempt."
+}

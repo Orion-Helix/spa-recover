@@ -1,0 +1,17 @@
+{
+ "train": ["v32/demos:train","v32/middle:train","v31:6 archived screens",60,61,64,65],
+ "dev": ["v32/demos:valid","v32/middle:valid"],
+ "new_test": [68,69,72,73,76,77,80,81],
+ "regression": ["v31:archived (seen)","v32:test (known)"],
+ "live": [68,73,76,81],
+ "goals": [350,500],
+ "conditions": ["normal","swap first correct option once"],
+ "budget": 4, "seeds": [33,34,35], "live_seed": 33,
+ "primary": "paired completion on unseen profiles. Greedy on same cases, strict budget",
+ "secondary": "first decision hit by state, legacy and V32 retention, actual swaps and next-step recovery",
+ "comparison": "shared SFT warm start, continued supervised replay versus on-policy PPO with the same optimizer step count. No tuning checkpoints against the new test profiles.",
+ "profiles": [
+  [86,21,50,17,0],[172,24,52,21,12],
+  [76,33,48,24,15],[119,17,55,12,-16],[161,29,46,34,8],[201,14,52,10,-8]
+ ]
+}

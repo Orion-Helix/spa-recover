@@ -1,0 +1,230 @@
+[
+  {
+    "seed": 37,
+    "arm": "new",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.0503648884886712
+  },
+  {
+    "seed": 37,
+    "arm": "new",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.03658110282793403,
+    "episodes": 128,
+    "decisions": 487,
+    "wins": 116
+  },
+  {
+    "seed": 37,
+    "arm": "replay",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.05248085592455026
+  },
+  {
+    "seed": 37,
+    "arm": "replay",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.045655960993603556,
+    "episodes": 128,
+    "decisions": 491,
+    "wins": 118
+  },
+  {
+    "seed": 37,
+    "arm": "joint",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.05381544198525411
+  },
+  {
+    "seed": 37,
+    "arm": "joint",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.02342747278840657,
+    "episodes": 128,
+    "decisions": 514,
+    "wins": 124
+  },
+  {
+    "seed": 37,
+    "arm": "both",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.05717139034805052
+  },
+  {
+    "seed": 37,
+    "arm": "both",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.04279557635227001,
+    "episodes": 128,
+    "decisions": 491,
+    "wins": 119
+  },
+  {
+    "seed": 38,
+    "arm": "new",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.048908564946768006
+  },
+  {
+    "seed": 38,
+    "arm": "new",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.033947116994318426,
+    "episodes": 128,
+    "decisions": 449,
+    "wins": 108
+  },
+  {
+    "seed": 38,
+    "arm": "replay",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.05014724040227622
+  },
+  {
+    "seed": 38,
+    "arm": "replay",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.035177021877125514,
+    "episodes": 128,
+    "decisions": 449,
+    "wins": 108
+  },
+  {
+    "seed": 38,
+    "arm": "joint",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.04210000729986675
+  },
+  {
+    "seed": 38,
+    "arm": "joint",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.03775038406913561,
+    "episodes": 128,
+    "decisions": 471,
+    "wins": 115
+  },
+  {
+    "seed": 38,
+    "arm": "both",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.04407263992578754
+  },
+  {
+    "seed": 38,
+    "arm": "both",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.03549344272021331,
+    "episodes": 128,
+    "decisions": 464,
+    "wins": 115
+  },
+  {
+    "seed": 39,
+    "arm": "new",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.04919916648670781
+  },
+  {
+    "seed": 39,
+    "arm": "new",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.041156780289943504,
+    "episodes": 128,
+    "decisions": 479,
+    "wins": 119
+  },
+  {
+    "seed": 39,
+    "arm": "replay",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.04118785802994406
+  },
+  {
+    "seed": 39,
+    "arm": "replay",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.04178474302560951,
+    "episodes": 128,
+    "decisions": 481,
+    "wins": 120
+  },
+  {
+    "seed": 39,
+    "arm": "joint",
+    "method": "sft",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.04396500709078411
+  },
+  {
+    "seed": 39,
+    "arm": "joint",
+    "method": "ppo",
+    "replays": 0,
+    "updates": 24,
+    "vision_delta": 0.04137604385958793,
+    "episodes": 128,
+    "decisions": 513,
+    "wins": 121
+  },
+  {
+    "seed": 39,
+    "arm": "both",
+    "method": "sft",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.039475527964567034
+  },
+  {
+    "seed": 39,
+    "arm": "both",
+    "method": "ppo",
+    "replays": 288,
+    "updates": 24,
+    "vision_delta": 0.03891472169658664,
+    "episodes": 128,
+    "decisions": 495,
+    "wins": 120
+  }
+]

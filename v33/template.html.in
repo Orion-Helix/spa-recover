@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · 视觉 PPO 对照实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#162f43;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+main{margin:auto;max-width:1150px;padding:36px 4% 70px}header{color:#266267;font-size:13px;letter-spacing:2px;font-weight:bold}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.25;margin:15px 0}h2{font-size:23px;margin:30px 0 6px}h3{margin:18px 0 6px}
+p{color:#445e70;margin:6px 0 15px}.hero{display:grid;grid-template-columns:1fr 1fr 2.2fr;gap:16px;padding:22px;background:#102f43;border-radius:18px;color:white;align-items:center}
+.hero p{color:#c7dde6}.hero article{padding:10px}.hero strong{color:#74e7c7;font-size:30px}figure{margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+.screen{position:relative;margin-bottom:8px}.screen img{width:100%;display:block;border-radius:11px}.screen i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:10%;aspect-ratio:1;box-shadow:0 0 0 2px white;background:#ff63207a;border:3px solid #ff5b1c}
+.screen i.proposed{border-color:#1667ee;background:#2d70ee8a}b{font-size:15px}table{width:100%;border-collapse:collapse;background:white;white-space:nowrap}th,td{text-align:left;padding:12px;border-bottom:1px solid #dde4eb;font-variant-numeric:tabular-nums}
+th{background:#deebf0}details{background:white;border:1px solid #d9e3eb;border-radius:10px;margin-bottom:9px;padding:14px}summary{cursor:pointer;font-weight:bold}summary strong{float:right;color:#00725b}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-top:16px}input{accent-color:#0b7e76}label{cursor:pointer;display:inline-block;padding:6px 15px 6px 4px;font-weight:bold}section{display:none}
+#sft:checked~.sft,#ppo:checked~.ppo{display:block}.note{padding:14px 20px;background:#e1eeeb;border-left:4px solid #087763}
+@media(max-width:700px){.hero,.strip{grid-template-columns:1fr 1fr;gap:10px}.hero article{grid-column:1/-1}.hero,details{padding:12px}summary,figure{font-size:12px}b{font-size:13px}.hero strong{font-size:23px}}
+</style>
+<main>
+<header>SPA RECOVER　 /　 V3.3　 /　 ANDROID 13</header>
+<h1>按钮换了位置，视觉策略还能点中吗？</h1>
+<p>同一张留出截图，目标为 @GOAL@ mL。橙圈为模型预测落点，仅在回放时绘制。</p>
+<div class="hero"><figure>@OLD@<b>V3.2 补训版</b><br>@OLDXY@ · 落空</figure><figure>@NOW@<b>V3.3 监督组</b><br>@NEWXY@ · 命中</figure>
+<article><strong>@BASE@ / 48 → 48 / 48</strong><h3>未见页面的单步点击命中</h3>
+<p>V3.3 复用 Qwen2.5-VL-3B 的视觉编码器，在 24 × 42 个网格中心预测点击位置。模型只接收截图和目标容量，训练中混入了旧版示范。</p>
+<p>新测试集覆盖 4 种页面配置、两种选项顺序、3 种选中状态和 2 个容量目标。不同版本的结构与训练数据同时发生了变化。</p></article></div>
+<h2>继续监督微调和 PPO，谁更好？</h2>
+<p>下表每格依次列出随机种子 33、34、35 的结果。正常与误触都成功才算配对通过。两组从同一个起点分别更新 48 步。</p>
+<div style="overflow:auto"><table><tr><th>训练阶段</th><th>命中 / 48</th><th>配对通过 / 16</th><th>采样时误触组成功概率</th></tr>@ROWS@</table></div>
+<p>前两列用最大概率落点。最后一列是按动作分布采样时，在固定截图状态机上递推得到的三种子平均值。它与下方 Android 实测分开统计。PPO 训练从 384 条当轮采样轨迹中获得 @NS@ 次决策。</p>
+<p class="note">共同起点已经通过所有配对，实验没有显示 PPO 的额外收益。顺序适配时，只用旧版示范和混合回放在 V3.2 页面都保留了 24/24。此次无法单独确认回放的贡献。</p>
+<h2>查看 Android 逐步实测</h2>
+<p>固定种子 33，每组选 4 个预先指定的页面，分别测试两个目标。蓝圈表示测试器替换前的请求，橙圈表示实际执行点。每步都重新截屏。测试器只在误触条件下替换第一次正确的规格选择。</p>
+<input id="sft" type="radio" name="mode"><label for="sft">LoRA 监督组</label>
+<input id="ppo" type="radio" name="mode" checked><label for="ppo">视觉 PPO 组</label>
+@CASES@
+@EXTRA@
+<p>范围限定在自建商城、720 × 1280 屏幕和两个固定容量。这里评估的是视觉定位与恢复，不涵盖开放式语言指令及跨应用操作。</p>
+</main></html>

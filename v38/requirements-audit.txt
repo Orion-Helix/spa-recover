@@ -1,0 +1,4 @@
+# Python 3.14 on Windows x64. No GPU or Android SDK needed.
+numpy==2.5.2
+Pillow==12.3.0
+safetensors==0.8.0

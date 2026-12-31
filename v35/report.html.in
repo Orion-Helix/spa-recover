@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · 动态纠错回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:#f1f5f8;color:#163345}
+main{max-width:1100px;margin:auto;padding:30px 4% 70px}header{color:#076b64;font-size:13px;font-weight:700;letter-spacing:2px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:12px 0}p{margin:8px 0 14px;color:#476070}h2{font-size:21px;margin:25px 0 10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;background:white}th,td{text-align:left;padding:10px 13px;border-bottom:1px solid #d6e2e5;font-variant-numeric:tabular-nums}th{background:#143748;color:#f1fbff}
+nav,#rail{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}button,select{font:inherit;padding:7px 11px;border:1px solid #c6d5db;border-radius:9px;background:white;color:#12394d;cursor:pointer;max-width:100%}
+select{flex:1 1 auto}button:hover,button:focus{background:#e0edea}button[aria-pressed=true]{background:#096960;color:white;border-color:#096960}
+#rail button{font-size:13px;padding:5px 8px}#rail button.alarm{border-color:#dc642d;border-width:2px}#state{font-weight:bold;color:#07675c}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}article{background:white;border:1px solid #d6e2e5;border-radius:15px;padding:14px}
+h3{margin:0 0 9px;font-size:17px}.photo{position:relative;margin:auto;max-width:227px}.photo img{display:block;border-radius:12px;width:100%}
+.photo i{position:absolute;width:9%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fd6224;box-shadow:0 0 0 1.5px white;border-radius:50%;background:#f770374a}
+.photo i.request{border-color:#1196ef;background:#1196ef47}strong{color:#066056}.caption{margin-top:8px;font-weight:650}
+small{color:#465f74;overflow-wrap:anywhere}summary{font-weight:600;cursor:pointer}details{margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace}
+.note{padding:13px;background:#dfede8;border-radius:10px}#contact{margin:10px 0}#contact img{width:160px;vertical-align:middle;margin-right:12px}
+@media(max-width:650px){main{padding:20px 3%}#pair{gap:7px}article{padding:8px}body{font-size:14px}h3,.caption{font-size:13px}small{font-size:11px}}
+</style>
+<main><header>SPA RECOVER　/　V3.5　/　ANDROID 13</header>
+<h1>输入失误后，模型下一步做什么？</h1>
+<p>同一目标各执行两次。正常组按模型请求执行，干扰组在指定输入位置替换、漏掉或追加动作。每一步都从模拟器重新截图。</p>
+<div style="overflow:auto"><table><thead><tr><th>训练方法</th><th>正常完成</th><th>干扰恢复</th><th>首次响应正确</th><th>平均修复动作</th></tr></thead><tbody id="scores"></tbody></table></div>
+<h2>对照同一目标</h2>
+<nav><select id="case" aria-label="测试任务"></select><select id="view" aria-label="对照方式"><option value="sft">监督组 · 正常和干扰</option><option value="ppo">PPO 组 · 正常和干扰</option><option value="both">干扰组 · 两个模型</option></select></nav>
+<div id="state"></div><div id="rail"></div>
+<div id="pair"><article id="a"></article><article id="b"></article></div>
+<nav><button id="prev">上一步</button><button id="jump">跳到干扰后</button><button id="next">下一步</button></nav>
+<p>蓝圈为被改变的请求，橙圈为执行位置。漏点时没有橙圈。连击在同一点执行两次。两栏按决策序号对齐，较早完成的一侧停留在终态。截图没有叠加给模型看的标记。</p>
+<div id="contact"></div>
+<div class="note">测试器只改变动作执行。模型使用固定布局读数器与目标前缀特征选择继续、退格、切回计时器或结束，再用视觉 LoRA 预测坐标。最终按 AndroidWorld 任务类和可见画面复核。动态干扰与跨应用组合是本项目自建测试。</div>
+</main>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+const $=id=>document.getElementById(id), D=JSON.parse($('data').textContent);
+const labels={replace:'错键替换',drop:'漏点',double:'连击',switch:'切至秒表',cascade:'错键后漏点',overwrite:'一次写入两个错误数字',chain1:'通讯录 → 时钟 · 错键与连击',chain2:'通讯录 → 时钟 · 切页与错键'};
+const names={sft:'LoRA 监督',ppo:'视觉 PPO'},actions={timer:'打开计时器',erase:'退格',finish:'结束'};
+const describe=e=>e?(actions[e.skill]||'按 '+e.skill):'终态';
+const fmt=s=>{let t=s.padStart(6,'0');return t.slice(0,2)+':'+t.slice(2,4)+':'+t.slice(4)};
+for(const c of D.cases)$('case').add(new Option(labels[c.id]+'　'+fmt(c.digits),c.id));
+for(const m of ['sft','ppo']){let r=D.stats[m];$('scores').innerHTML+='<tr><td>'+names[m]+'</td><td>'+r.normal+'/8</td><td>'+r.recovered+'/8</td><td>'+r.first_correct+'/'+r.expected+'</td><td>'+(r.mean_cost??0).toFixed(2)+'</td></tr>'}
+let pair=[],k=0,limit=0;
+function select(){let id=$('case').value,v=$('view').value;
+const pick=(m,c)=>D.logs.find(r=>r.id===id&&r.method===m&&r.condition===c);
+pair=v==='both'?[pick('sft','fault'),pick('ppo','fault')]:[pick(v,'clean'),pick(v,'fault')];
+limit=Math.max(...pair.map(r=>r.events.length));$('contact').replaceChildren();
+if(pair[1].prefix.length){let details=document.createElement('details');details.innerHTML='<summary>联系人读号与建档记录</summary>';
+for(let r of pair){let o=r.prefix.find(x=>x.op==='read');if(!o)continue;
+let div=document.createElement('div'),pic=new Image();pic.src='data:image/png;base64,'+D.imgs[o.image];pic.alt='联系人详情';div.append(pic,names[r.method]+' '+(r.condition==='clean'?'正常':'干扰')+' · '+o.raw+' → '+fmt(r.policy_target)+' · 建档得分 '+r.contact.score);details.append(div)}$('contact').append(details)}
+jump()}
+function jump(){let f=pair[1].faults;k=f.length?f[0].step+1:0;render()}
+function render(){k=Math.min(limit,Math.max(0,k));$('rail').replaceChildren();
+$('state').textContent='目标 '+fmt(pair[1].goal)+'　·　'+(k===limit?'终态':'第 '+(k+1)+' 次决策');
+for(let i=0;i<=limit;i++){let e=pair[1].events[i],b=document.createElement('button');b.textContent=(i<limit?(i+1)+' ':'')+(e?.fault?'干扰':describe(e));b.setAttribute('aria-pressed',i===k);if(e?.fault)b.className='alarm';b.onclick=()=>{k=i;render()};$('rail').append(b)}
+pair.forEach((r,j)=>{let e=r.events[k],el=$(j?'b':'a'),s=e?e.visible:null;
+el.innerHTML='<h3></h3><div class="photo"><img alt="手机原始截图"></div><div class="caption"></div><small></small><details><summary>动作与判分明细</summary><pre></pre></details>';
+el.querySelector('h3').textContent=names[r.method]+' · '+(r.condition==='clean'?'正常':'干扰')+' · '+(r.success?'完成':'未完成');
+const photo=el.querySelector('.photo');photo.querySelector('img').src='data:image/png;base64,'+D.imgs[e?e.image:r.end];
+function mark(p,c){let dot=document.createElement('i');dot.className=c;dot.style.left=p[0]/10.8+'%';dot.style.top=p[1]/24+'%';photo.append(dot)}
+if(e){if(e.fault&&e.point)mark(e.point,'request');for(let p of e.executed)mark(p,'tap')}
+el.querySelector('.caption').textContent=e?(s===null?'当前在其他页面':fmt(s))+' → '+describe(e):'计时器得分 '+r.timer.score;
+el.querySelector('small').textContent=e?(e.fault?'测试器干扰 · ':'')+(e.point?'请求 '+e.point.join(',')+' · 实际 '+(e.executed.map(q=>q.join(',')).join(' → ')||'漏点'):'模型主动停止'):'决策 '+r.events.length+' 次';
+el.querySelector('pre').textContent=JSON.stringify({event:e,interventions:r.faults,terminal:r.timer},null,2);
+})}
+$('prev').onclick=()=>{k--;render()};$('next').onclick=()=>{k++;render()};$('jump').onclick=jump;$('case').onchange=select;$('view').onchange=select;select()
+</script></html>

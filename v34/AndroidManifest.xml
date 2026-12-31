@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="lab.spa.awobserver">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="33" />
+    <application android:label="SPA Test Observer" android:debuggable="true" android:allowBackup="false"/>
+    <instrumentation android:name=".Inspect" android:targetPackage="lab.spa.awobserver"/>
+</manifest>

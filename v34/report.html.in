@@ -1,0 +1,56 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPA Recover · AndroidWorld 实验回放</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6f8;color:#163348;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1140px;padding:35px 4% 65px;margin:auto}header{color:#087367;font-size:13px;letter-spacing:2px;font-weight:700}
+h1{margin:10px 0;font-size:clamp(25px,4vw,38px);line-height:1.3}p{margin:8px 0;color:#4f6778}h2{margin:23px 0 4px;font-size:21px}
+.scores,.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:15px 0}.scores div{border-radius:13px;background:#163448;color:#dce8ea;padding:14px 18px}
+.scores b{display:block;color:#81e2c4;font-size:24px}.cols{grid-template-columns:repeat(2,1fr)}
+article,.bar{background:white;border:1px solid #d5e0e8;border-radius:15px;padding:15px}.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button,select{padding:8px 12px;background:#f3f7f8;color:#143b4b;border:1px solid #c0d5dc;border-radius:7px;cursor:pointer;font:inherit}
+select{max-width:100%}button:hover,button:focus{background:#e2f4f1}
+#case{flex-grow:1}#idx{font-variant-numeric:tabular-nums;min-width:72px;text-align:center}
+h3{margin:0 0 10px;font-size:17px}h3 span{float:right}.ok{color:#087360}.bad{color:#b43f22}
+.screen{position:relative;margin:auto;max-width:228px}.screen img{display:block;border-radius:12px;width:100%}
+.dot{position:absolute;width:9%;aspect-ratio:1;border-radius:100%;border:3px solid #ff5726;background:#ff592859;box-shadow:0 0 0 2px white;transform:translate(-50%,-50%)}
+.action{font-weight:650;font-size:16px;margin:10px 0 2px}small{font-size:13px;color:#496577;overflow-wrap:anywhere}
+#rail{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}#rail button{font-size:13px;padding:5px 8px}#rail .on{color:#fff;background:#087367}
+summary{cursor:pointer;color:#17635c;font-weight:600}details{margin-top:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#task{font-size:16px}
+@media(max-width:670px){.scores{grid-template-columns:1fr;gap:6px}.scores div{padding:9px 12px}.scores b{font-size:16px;float:right}main{padding:20px 3%}.cols{gap:6px}article{padding:8px}h3,.action{font-size:13px}h3 span{float:none;display:block}small{font-size:11px}}
+</style>
+<main><header>SPA RECOVER　/　V3.4　/　ANDROID 13</header>
+<h1>同一个任务，两种视觉点击策略</h1>
+<p>左侧为继续监督微调，右侧为视觉 PPO。两组共享任务拆解与文本输入逻辑。跨应用任务由本机 Qwen2.5-VL-3B 重新读取联系人截图，识别结果决定计时器按键。</p>
+<div class="scores" id="scores"></div>
+<p>上方依次显示监督组和 PPO 组成功回合数。官方任务子集只用 3 个任务类，另两组为本项目扩展。每组使用同一个训练种子，未计算 AndroidWorld 全榜分数。</p>
+<h2>逐步对照</h2>
+<div class="bar"><select id="case" aria-label="回合"></select><button id="prev">上一步</button><span id="idx"></span><button id="next">下一步</button></div>
+<p id="task"></p><div id="rail"></div>
+<div class="cols"><article id="sft"></article><article id="ppo"></article></div>
+<p>橙圈为实际请求位置，原图保留在项目包中。点击和读号展示动作前截图。打开应用和输入文字展示后续观测，最后一步展示结束画面。通过判定依据应用数据与界面状态。</p>
+<h2>怎样理解结果</h2>
+<p>主实验在 420 dpi 下测试启动秒表、录入计时器和保存虚构联系人。跨应用流程要求保存成功、整串号码识别正确、目标时间匹配。压力测试把显示密度调整到 360 dpi。每个任务仅执行一次，不代表未见应用或自然语言任务的泛化能力。</p>
+<p>两组从相同的视觉 LoRA 起点分别额外更新 48 步。PPO 在截图与按钮命中构成的训练环境中采样，实际评测由专用模拟器执行。训练奖励与 AndroidWorld 终态得分分别记录。</p></main>
+<script type="application/json" id="raw">__MEASURED__</script>
+<script>
+const $=x=>document.getElementById(x),D=JSON.parse($('raw').textContent),labels={official:'官方任务子集',cross:'自建跨应用',stress:'密度压力测试'},
+names={ClockTimerEntry:'录入计时器',ClockStopWatchRunning:'启动秒表',ContactsAddContact:'保存联系人',ContactToTimer:'联系人 → 计时器'},
+app={contacts:'通讯录',clock:'时钟'},skill={watch:'秒表',timer:'计时器',start:'启动',create:'新建联系人',phone:'电话输入框',save:'保存'};
+let k=0,pair=[],max=0;
+for(const [s,g] of Object.entries(D.stats.live))$('scores').innerHTML+='<div>'+labels[s]+'<b>'+g.sft.wins+'/'+g.sft.n+'　·　'+g.ppo.wins+'/'+g.ppo.n+'</b></div>';
+function label(e){if(!e)return '终态';if(e.kind==='open')return '打开'+app[e.app];if(e.kind==='read')return '读取号码';if(e.kind==='type')return '输入文字';return skill[e.skill]||'数字 '+e.skill}
+for(const r of D.rows.filter(r=>r.method==='sft'))$('case').add(new Option(labels[r.group]+'　/　'+names[r.task]+'　·　'+r.id,r.id));
+function load(){pair=D.rows.filter(r=>r.id===$('case').value);max=Math.max(...pair.map(r=>r.events.length));const r=pair[0],q=r.params;
+$('task').textContent=(q.name?q.name+'　'+q.number+(r.group==='cross'?'　将手机号末四位按分秒录入时钟':''):q.hours!=null?q.hours+' 时 '+q.minutes+' 分 '+q.seconds+' 秒，不启动':'切换到秒表并开始计时')+'　·　'+r.dpi+' dpi';k=r.group==='cross'?6:1;render()}
+function render(){k=Math.min(max,Math.max(0,k));$('idx').textContent=(k+1)+' / '+(max+1);$('rail').replaceChildren();
+for(let j=0;j<=max;j++){let button=document.createElement('button');button.textContent=(j+1)+' '+label(pair.find(r=>r.events[j])?.events[j]);button.className=j===k?'on':'';button.onclick=()=>{k=j;render()};$('rail').append(button)}
+for(const r of pair){
+const e=r.events[k],p=e?.image||r.events.slice(k).find(v=>v.image)?.image||r.end,xy=e?.point,tag=r.success?'通过':'失败';
+const el=$(r.method);el.innerHTML='<h3>'+(r.method==='ppo'?'视觉 PPO':'LoRA 监督')+'<span class="'+(r.success?'ok':'bad')+'">'+tag+' · '+r.events.length+' 步</span></h3><div class="screen"><img alt="模拟器原始画面"></div><div class="action"></div><small></small><details><summary>查看动作与判分</summary><pre></pre></details>';
+el.querySelector('img').src='data:image/png;base64,'+D.photos[p];if(xy)el.querySelector('.screen').innerHTML+='<span class="dot" style="left:'+xy[0]/10.8+'%;top:'+xy[1]/24+'%"></span>';
+el.querySelector('.action').textContent=label(e)+(xy?'　('+xy.join(', ')+')':'');
+el.querySelector('small').textContent=!e?r.reason:(e.raw||e.text||e.activity||'')+(e.seconds?'　'+Math.round(e.seconds*1000)+' ms':'');
+el.querySelector('pre').textContent=JSON.stringify({action:e,score:r.judges,reason:r.reason},null,2)
+}}
+$('case').value='chainA';$('case').onchange=load;$('prev').onclick=()=>{k--;render()};$('next').onclick=()=>{k++;render()};load();
+</script></html>
